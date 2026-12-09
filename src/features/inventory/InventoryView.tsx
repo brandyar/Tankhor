@@ -19,10 +19,15 @@ import { WebcamBarcodeScannerModal } from '../../components/modals/WebcamBarcode
 import { Package, Warehouse as WarehouseIcon, AlertTriangle, RefreshCw, Plus, Search, Layers, ShieldAlert, Barcode as BarcodeIcon, FileSpreadsheet, Download, Upload, SlidersHorizontal, MapPin, CheckCircle2, X } from 'lucide-react';
 import { exportInventoryToExcel, parseInventoryFromExcel } from '../../utils/excelUtils';
 import { useSwrRefresh } from '../../hooks/useSwrRefresh';
+import { useProFeature } from '../../hooks/useProFeature';
+import { ProFeatureModal } from '../../components/pro/ProFeatureModal';
+import { ProTag } from '../../components/pro/ProTag';
 
 export const InventoryView: React.FC = () => {
   const { t, locale } = useTranslation();
   const { activeOrganization } = useOrganization();
+  const { isPro } = useProFeature();
+  const [isExcelProModalOpen, setIsExcelProModalOpen] = useState(false);
 
   const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([]);
   const [variants, setVariants] = useState<ProductVariant[]>([]);
@@ -646,22 +651,40 @@ export const InventoryView: React.FC = () => {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => {
+                if (!isPro) {
+                  setIsExcelProModalOpen(true);
+                  return;
+                }
+                fileInputRef.current?.click();
+              }}
               isLoading={isImportingExcel}
               icon={<Upload className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-neutral-500 dark:text-neutral-400" />}
             >
-              <span className="hidden sm:inline">ورود اکسل</span>
-              <span className="sm:hidden">ورود</span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="hidden sm:inline">ورود اکسل</span>
+                <span className="sm:hidden">ورود</span>
+                {!isPro && <ProTag showLock />}
+              </span>
             </Button>
             <Button
               variant="outline"
               size="sm"
-              onClick={handleExportExcel}
+              onClick={() => {
+                if (!isPro) {
+                  setIsExcelProModalOpen(true);
+                  return;
+                }
+                handleExportExcel();
+              }}
               isLoading={isExportingExcel}
               icon={<FileSpreadsheet className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 dark:text-emerald-400" />}
             >
-              <span className="hidden sm:inline">خروجی اکسل</span>
-              <span className="sm:hidden">خروجی</span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="hidden sm:inline">خروجی اکسل</span>
+                <span className="sm:hidden">خروجی</span>
+                {!isPro && <ProTag showLock />}
+              </span>
             </Button>
             <Button
               size="sm"
@@ -1133,6 +1156,13 @@ export const InventoryView: React.FC = () => {
         isOpen={isWebcamScannerOpen}
         onClose={() => setIsWebcamScannerOpen(false)}
         onScan={(code) => setSearch(code)}
+      />
+
+      <ProFeatureModal
+        isOpen={isExcelProModalOpen}
+        onClose={() => setIsExcelProModalOpen(false)}
+        feature="excel_import_export"
+        liveInsightText={t('proGate.features.excel_import_export.liveInsight')}
       />
     </div>
   );

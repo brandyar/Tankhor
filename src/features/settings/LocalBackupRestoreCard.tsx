@@ -10,6 +10,9 @@ import { isTauriEnvironment } from '../../storage';
 import { CloudMigrationManager } from '../../storage/cloudMigrationManager';
 import { useAuth } from '../../context/AuthContext';
 import { toPersianDigits, formatDate } from '../../utils/formatters';
+import { useProFeature } from '../../hooks/useProFeature';
+import { ProFeatureModal } from '../../components/pro/ProFeatureModal';
+import { ProTag } from '../../components/pro/ProTag';
 import {
   Download,
   Upload,
@@ -36,6 +39,8 @@ export const LocalBackupRestoreCard: React.FC = () => {
   const { t, locale } = useTranslation();
   const { activeOrganization, refreshOrganizations } = useOrganization();
   const { isCloudAuthenticated } = useAuth();
+  const { isPro } = useProFeature();
+  const [isCsvProModalOpen, setIsCsvProModalOpen] = useState(false);
   const isDesktop = isTauriEnvironment();
   const isPersian = locale === 'fa';
   const formatNum = (val: number | string) => (isPersian ? toPersianDigits(val) : String(val));
@@ -118,8 +123,12 @@ export const LocalBackupRestoreCard: React.FC = () => {
     }
   };
 
-  // Handle CSV Spreadsheet Exports
+  // Handle CSV Spreadsheet Exports (Pro feature)
   const handleExportCsv = async (collection: BackupCollectionKey, label: string) => {
+    if (!isPro) {
+      setIsCsvProModalOpen(true);
+      return;
+    }
     setFeedback(null);
     try {
       const res = await BackupManager.exportToCsvAsync(collection, activeOrganization?.id);
@@ -445,7 +454,10 @@ export const LocalBackupRestoreCard: React.FC = () => {
 
                 {/* Quick CSV Exports */}
                 <div className="flex items-center gap-2 pt-1 text-[11px] text-neutral-500 dark:text-neutral-400">
-                  <span className="shrink-0">{t('settings.quickExcelExport')}</span>
+                  <span className="shrink-0 inline-flex items-center gap-1.5">
+                    <span>{t('settings.quickExcelExport')}</span>
+                    {!isPro && <ProTag showLock />}
+                  </span>
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <button
                       onClick={() => handleExportCsv('products', t('settings.backupProducts'))}
@@ -747,6 +759,13 @@ export const LocalBackupRestoreCard: React.FC = () => {
           </div>
         </div>
       </Modal>
+
+      <ProFeatureModal
+        isOpen={isCsvProModalOpen}
+        onClose={() => setIsCsvProModalOpen(false)}
+        feature="excel_import_export"
+        liveInsightText={t('proGate.features.excel_import_export.liveInsight')}
+      />
     </div>
   );
 };

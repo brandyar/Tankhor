@@ -30,6 +30,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Percent,
+  PauseCircle,
 } from 'lucide-react';
 
 interface FullscreenPosTerminalProps {
@@ -87,6 +88,9 @@ interface FullscreenPosTerminalProps {
   scannerToast: { type: 'success' | 'error'; message: string } | null;
   errorMsg: string | null;
   onOpenWebcamScanner?: () => void;
+  heldCartsCount?: number;
+  onOpenHoldCart?: () => void;
+  onOpenHeldCartsList?: () => void;
 }
 
 export const FullscreenPosTerminal: React.FC<FullscreenPosTerminalProps> = ({
@@ -144,6 +148,9 @@ export const FullscreenPosTerminal: React.FC<FullscreenPosTerminalProps> = ({
   scannerToast,
   errorMsg,
   onOpenWebcamScanner,
+  heldCartsCount = 0,
+  onOpenHoldCart,
+  onOpenHeldCartsList,
 }) => {
   const { t, locale } = useTranslation();
   const isPersian = locale === 'fa';
@@ -182,6 +189,15 @@ export const FullscreenPosTerminal: React.FC<FullscreenPosTerminalProps> = ({
         }
         e.preventDefault();
         onClose();
+      } else if (e.key === 'F8') {
+        const hasOpenModal = document.querySelector('.tankhor-modal-backdrop');
+        if (hasOpenModal) return;
+        e.preventDefault();
+        if (cart.length > 0 && onOpenHoldCart) {
+          onOpenHoldCart();
+        } else if (onOpenHeldCartsList) {
+          onOpenHeldCartsList();
+        }
       } else if (e.key === 'F9') {
         e.preventDefault();
         if (cart.length > 0 && !isSaving) {
@@ -193,7 +209,7 @@ export const FullscreenPosTerminal: React.FC<FullscreenPosTerminalProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, onSubmitOrder, cart.length, isSaving]);
+  }, [onClose, onSubmitOrder, cart.length, isSaving, onOpenHoldCart, onOpenHeldCartsList]);
 
   // Lock body & html scroll and prevent background page interaction when Fullscreen POS is open
   useEffect(() => {
@@ -371,6 +387,28 @@ export const FullscreenPosTerminal: React.FC<FullscreenPosTerminalProps> = ({
 
         {/* Right Tools & Exit Icon */}
         <div className="flex items-center gap-2">
+          {/* Held Carts Queue Button */}
+          {onOpenHeldCartsList && (
+            <button
+              type="button"
+              onClick={onOpenHeldCartsList}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors shadow-2xs ${
+                heldCartsCount > 0
+                  ? 'bg-amber-50 border-amber-300 text-amber-900 dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-950/60'
+                  : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-[#181a20] text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800'
+              }`}
+              title={t('orders.heldCarts')}
+            >
+              <PauseCircle className={`w-3.5 h-3.5 ${heldCartsCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-neutral-500'}`} />
+              <span className="hidden sm:inline">{t('orders.heldCarts')}</span>
+              {heldCartsCount > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-amber-600 text-white text-[10px] font-mono font-bold leading-none">
+                  {isPersian ? toPersianDigits(heldCartsCount) : heldCartsCount}
+                </span>
+              )}
+            </button>
+          )}
+
           {/* Quick Customer Button */}
           <button
             type="button"
@@ -937,29 +975,47 @@ export const FullscreenPosTerminal: React.FC<FullscreenPosTerminalProps> = ({
               </div>
             )}
 
-            {/* Big Primary Checkout Button */}
-            <button
-              type="button"
-              id="pos-submit-order-btn"
-              onClick={onSubmitOrder}
-              disabled={cart.length === 0 || isSaving}
-              className="w-full h-14 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white rounded-2xl font-bold text-base flex items-center justify-center gap-3 transition-all shadow-md hover:shadow-lg disabled:opacity-40 disabled:pointer-events-none"
-            >
-              {isSaving ? (
-                <div className="flex items-center gap-2">
-                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>{t('orders.statusProcessing')}...</span>
-                </div>
-              ) : (
-                <>
-                  <Printer className="w-5 h-5" />
-                  <span>{t('orders.checkoutAction')}</span>
-                  <span className="text-xs font-mono font-normal opacity-80 border-s border-white/20 ps-3">
-                    F9
-                  </span>
-                </>
+            {/* Primary Checkout & Hold Cart Action Row */}
+            <div className="flex items-center gap-2">
+              {onOpenHoldCart && (
+                <button
+                  type="button"
+                  onClick={onOpenHoldCart}
+                  disabled={cart.length === 0 || isSaving}
+                  className="h-14 px-3.5 xl:px-4 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-950/70 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-800 rounded-2xl font-bold text-xs flex flex-col items-center justify-center gap-0.5 transition-all shrink-0 disabled:opacity-40 disabled:pointer-events-none"
+                  title={`${t('orders.holdCart')} (F8)`}
+                >
+                  <div className="flex items-center gap-1.5">
+                    <PauseCircle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                    <span>{t('orders.holdCart')}</span>
+                  </div>
+                  <span className="text-[10px] font-mono opacity-75">F8</span>
+                </button>
               )}
-            </button>
+
+              <button
+                type="button"
+                id="pos-submit-order-btn"
+                onClick={onSubmitOrder}
+                disabled={cart.length === 0 || isSaving}
+                className="flex-1 h-14 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white rounded-2xl font-bold text-base flex items-center justify-center gap-3 transition-all shadow-md hover:shadow-lg disabled:opacity-40 disabled:pointer-events-none"
+              >
+                {isSaving ? (
+                  <div className="flex items-center gap-2">
+                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    <span>{t('orders.statusProcessing')}...</span>
+                  </div>
+                ) : (
+                  <>
+                    <Printer className="w-5 h-5" />
+                    <span>{t('orders.checkoutAction')}</span>
+                    <span className="text-xs font-mono font-normal opacity-80 border-s border-white/20 ps-3">
+                      F9
+                    </span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </section>
       </main>

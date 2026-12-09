@@ -28,8 +28,12 @@ export function generateOrderInvoiceHtml(
   const orgPhone = organization?.phone || '';
   const orgMobile = organization?.mobile || '';
   const orgAddress = organization?.address || '';
-  const logoSrc = resolvedLogoUrl || (organization?.logo ? mediaManager.getDisplayUrlSync(organization.logo) : '');
-  const signatureSrc = resolvedSignatureUrl || (organization?.signature ? mediaManager.getDisplayUrlSync(organization.signature) : '');
+  const isProOrg = organization?.plan === 'pro';
+  const logoSrc = isProOrg ? (resolvedLogoUrl || (organization?.logo ? mediaManager.getDisplayUrlSync(organization.logo) : '')) : '';
+  const signatureSrc = isProOrg ? (resolvedSignatureUrl || (organization?.signature ? mediaManager.getDisplayUrlSync(organization.signature) : '')) : '';
+  const watermarkText = isPersian
+    ? 'صادر شده با نرم‌افزار مدیریت پوشاک تن‌خور • tankhor.com'
+    : 'Issued with TANKHOR Apparel Management • tankhor.com';
   const orderNumber = order.order_number || `ORD-${order.id}`;
   const orderDate = formatDate(order.date_created, isPersian);
   const customerName = order.customer_name || (isPersian ? 'مشتری حضوری (عمومی)' : 'Walk-in Customer');
@@ -128,6 +132,10 @@ export function generateOrderInvoiceHtml(
         <div style="text-align: center; margin-top: 10px; padding-top: 6px; border-top: 1px dashed #999; font-size: 9.5px; color: #444;">
           ${notes}
         </div>
+        ${!isProOrg ? `
+        <div style="text-align: center; margin-top: 6px; padding-top: 4px; font-size: 8.5px; color: #666; letter-spacing: 0.1px;">
+          ${watermarkText}
+        </div>` : ''}
       </div>
     `;
   }
@@ -275,6 +283,10 @@ export function generateOrderInvoiceHtml(
           </div>
         </div>
       </div>
+      ${!isProOrg ? `
+      <div style="text-align: center; margin-top: 16px; padding-top: 8px; border-top: 1px solid #e2e8f0; font-size: 9.5px; color: #64748b;">
+        ${watermarkText}
+      </div>` : ''}
     </div>
   `;
 }
@@ -286,8 +298,9 @@ export async function printOrderInvoice(
   isPersian: boolean = true,
   format: 'standard' | 'thermal' = 'standard'
 ): Promise<void> {
+  const isProOrg = organization?.plan === 'pro';
   let resolvedLogoUrl = '';
-  if (organization?.logo) {
+  if (isProOrg && organization?.logo) {
     try {
       resolvedLogoUrl = await mediaManager.getDisplayUrl(organization.logo);
     } catch {
@@ -295,7 +308,7 @@ export async function printOrderInvoice(
     }
   }
   let resolvedSignatureUrl = '';
-  if (organization?.signature) {
+  if (isProOrg && organization?.signature) {
     try {
       resolvedSignatureUrl = await mediaManager.getDisplayUrl(organization.signature);
     } catch {

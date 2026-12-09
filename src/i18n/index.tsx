@@ -16,6 +16,7 @@ import { accountingFa } from './locales/fa/accounting';
 import { woocommerceFa } from './locales/fa/woocommerce';
 import { onboardingFa } from './locales/fa/onboarding';
 import { productionFa } from './locales/fa/production';
+import { proGateFa } from './locales/fa/proGate';
 
 import { commonEn } from './locales/en/common';
 import { navigationEn } from './locales/en/navigation';
@@ -34,6 +35,7 @@ import { accountingEn } from './locales/en/accounting';
 import { woocommerceEn } from './locales/en/woocommerce';
 import { onboardingEn } from './locales/en/onboarding';
 import { productionEn } from './locales/en/production';
+import { proGateEn } from './locales/en/proGate';
 
 export type Locale = 'fa' | 'en';
 export type Direction = 'rtl' | 'ltr';
@@ -60,6 +62,7 @@ const translations = {
     woocommerce: woocommerceFa,
     onboarding: onboardingFa,
     production: productionFa,
+    proGate: proGateFa,
   },
   en: {
     common: commonEn,
@@ -82,6 +85,7 @@ const translations = {
     woocommerce: woocommerceEn,
     onboarding: onboardingEn,
     production: productionEn,
+    proGate: proGateEn,
   },
 };
 

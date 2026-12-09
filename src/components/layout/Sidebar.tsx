@@ -109,7 +109,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const { t, locale } = useTranslation();
   const { permissions, isOwner } = useOrganization();
-  const { hasAccess } = useModuleAccess();
+  const { hasAccess, isPro } = useModuleAccess();
   const { user, isCloudAuthenticated, logout } = useAuth();
   const isRtl = locale === 'fa';
   const hasBarcodeAccess = hasAccess('barcode');
@@ -117,6 +117,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const hasWooCommerceAccess = hasAccess('woocommerce');
   const hasOnlineCatalogAccess = hasAccess('online_catalog');
   const hasProductionAccess = hasAccess('production') || hasAccess('produce');
+  const proBadgeLabel = !isPro ? t('proGate.proBadge', 'Pro') : undefined;
   const isDesktop = isTauriEnvironment();
 
   // State to track open expandable sections in expanded mode
@@ -216,9 +217,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
             ]
           : []),
         { route: 'inventory/movements', label: t('navigation.stockMovements', 'گردش کالا و اسناد'), icon: ClipboardList, visible: permissions.canViewInventory },
-        { route: 'inventory/transfers', label: t('navigation.stockTransfers', 'حواله و انتقال بین انبارها'), icon: ArrowLeftRight, visible: permissions.canManageInventory },
+        { route: 'inventory/transfers', label: t('navigation.stockTransfers', 'حواله و انتقال بین انبارها'), icon: ArrowLeftRight, visible: permissions.canManageInventory, badge: proBadgeLabel },
         { route: 'inventory/warehouses', label: t('navigation.warehouses', 'انبارها'), icon: WarehouseIcon, visible: permissions.canManageInventory },
-        { route: 'inventory/locations', label: t('navigation.warehouseLocations', 'موقعیت‌های انبار'), icon: MapPin, visible: permissions.canManageInventory },
+        { route: 'inventory/locations', label: t('navigation.warehouseLocations', 'موقعیت‌های انبار'), icon: MapPin, visible: permissions.canManageInventory, badge: proBadgeLabel },
       ].filter((i) => i.visible !== false),
     },
     {
@@ -261,9 +262,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: t('navigation.purchasingGroup', 'تدارکات و خرید'),
       icon: Truck,
       visible: permissions.canViewPurchasing,
+      badge: proBadgeLabel,
       items: [
-        { route: 'purchasing/orders', label: t('navigation.purchaseOrders', 'سفارش‌های خرید'), icon: Truck, visible: permissions.canViewPurchasing },
-        { route: 'purchasing/suppliers', label: t('navigation.suppliers', 'تامین‌کنندگان'), icon: Boxes, visible: permissions.canViewPurchasing },
+        { route: 'purchasing/orders', label: t('navigation.purchaseOrders', 'سفارش‌های خرید'), icon: Truck, visible: permissions.canViewPurchasing, badge: proBadgeLabel },
+        { route: 'purchasing/suppliers', label: t('navigation.suppliers', 'تامین‌کنندگان'), icon: Boxes, visible: permissions.canViewPurchasing, badge: proBadgeLabel },
       ].filter((i) => i.visible !== false),
     },
     ...(hasAccountingAccess
@@ -291,24 +293,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: t('navigation.reportsGroup', 'گزارش‌ها و تحلیل‌ها'),
       icon: BarChart3,
       visible: permissions.canViewOrders || permissions.canViewFinancials || permissions.canViewProducts || permissions.canViewInventory,
+      badge: proBadgeLabel,
       items: [
         {
           route: 'reports/sales',
           label: t('navigation.salesProfitReport', 'فروش و سودآوری'),
           icon: TrendingUp,
           visible: permissions.canViewOrders || permissions.canViewFinancials,
+          badge: proBadgeLabel,
         },
         {
           route: 'reports/apparel',
           label: t('navigation.apparelReport', 'تحلیل اقلام و مد'),
           icon: Shirt,
           visible: permissions.canViewOrders || permissions.canViewProducts,
+          badge: proBadgeLabel,
         },
         {
           route: 'reports/inventory',
           label: t('navigation.inventoryPerformanceReport', 'عملکرد انبار و راکدی'),
           icon: PackageX,
           visible: permissions.canViewInventory,
+          badge: proBadgeLabel,
         },
       ].filter((i) => i.visible !== false),
     },
@@ -799,11 +805,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <Icon className={`w-4 h-4 shrink-0 ${isSectionActive ? 'text-neutral-900' : isOpen ? 'text-white' : 'text-neutral-400'}`} />
                     <span className="truncate">{section.label}</span>
                   </div>
-                  <ChevronDown
-                    className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
-                      isSectionActive ? 'text-neutral-900' : isOpen ? 'rotate-180 text-white' : 'text-neutral-500'
-                    }`}
-                  />
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {section.badge && (
+                      <span
+                        className={`text-[9px] font-semibold px-1.5 py-0.5 rounded leading-none ${
+                          isSectionActive
+                            ? 'bg-neutral-900/10 text-neutral-900 border border-neutral-900/15'
+                            : 'bg-indigo-500/15 text-indigo-300 border border-indigo-400/25'
+                        }`}
+                      >
+                        {section.badge}
+                      </span>
+                    )}
+                    <ChevronDown
+                      className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
+                        isSectionActive ? 'text-neutral-900' : isOpen ? 'rotate-180 text-white' : 'text-neutral-500'
+                      }`}
+                    />
+                  </div>
                 </button>
 
                 {/* Submenu Children Items */}

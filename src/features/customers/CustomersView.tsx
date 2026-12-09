@@ -15,6 +15,9 @@ import { formatDate, formatCurrency, toPersianDigits } from '../../utils/formatt
 import { confirmAction } from '../../utils/confirm';
 import { exportCustomersToExcel, parseCustomersFromExcel } from '../../utils/excelUtils';
 import { useSwrRefresh } from '../../hooks/useSwrRefresh';
+import { useProFeature, ProFeatureKey } from '../../hooks/useProFeature';
+import { ProFeatureModal } from '../../components/pro/ProFeatureModal';
+import { ProTag } from '../../components/pro/ProTag';
 import {
   Users,
   Plus,
@@ -38,8 +41,10 @@ import {
 export const CustomersView: React.FC = () => {
   const { t, locale } = useTranslation();
   const { activeOrganization } = useOrganization();
+  const { isPro } = useProFeature();
   const isPersian = locale === 'fa';
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [proModalFeature, setProModalFeature] = useState<ProFeatureKey | null>(null);
 
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -177,6 +182,10 @@ export const CustomersView: React.FC = () => {
   };
 
   const handleExportExcel = () => {
+    if (!isPro) {
+      setProModalFeature('excel_import_export');
+      return;
+    }
     setExcelFeedback(null);
     const listToExport = search.trim() ? filteredCustomers : customers;
     if (listToExport.length === 0) {
@@ -194,6 +203,10 @@ export const CustomersView: React.FC = () => {
   };
 
   const handleImportExcelClick = () => {
+    if (!isPro) {
+      setProModalFeature('excel_import_export');
+      return;
+    }
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
       fileInputRef.current.click();
@@ -306,8 +319,11 @@ export const CustomersView: React.FC = () => {
               onClick={handleExportExcel}
               icon={<Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 dark:text-emerald-400" />}
             >
-              <span className="hidden sm:inline">{t('customers.exportExcel')}</span>
-              <span className="sm:hidden">خروجی</span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="hidden sm:inline">{t('customers.exportExcel')}</span>
+                <span className="sm:hidden">خروجی</span>
+                {!isPro && <ProTag showLock />}
+              </span>
             </Button>
             <Button
               variant="outline"
@@ -316,8 +332,11 @@ export const CustomersView: React.FC = () => {
               disabled={isImporting}
               icon={<Upload className={`w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600 dark:text-indigo-400 ${isImporting ? 'animate-bounce' : ''}`} />}
             >
-              <span className="hidden sm:inline">{isImporting ? 'در حال ورود...' : t('customers.importExcel')}</span>
-              <span className="sm:hidden">{isImporting ? '...' : 'ورود'}</span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="hidden sm:inline">{isImporting ? 'در حال ورود...' : t('customers.importExcel')}</span>
+                <span className="sm:hidden">{isImporting ? '...' : 'ورود'}</span>
+                {!isPro && <ProTag showLock />}
+              </span>
             </Button>
             <Button
               size="sm"
@@ -438,6 +457,18 @@ export const CustomersView: React.FC = () => {
                 key: 'orders',
                 header: t('customers.ordersCountAndTotal'),
                 render: (c) => {
+                  if (!isPro) {
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => setProModalFeature('customer_analytics')}
+                        className="inline-flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+                      >
+                        <ProTag showLock />
+                        <span>{t('customers.history')}</span>
+                      </button>
+                    );
+                  }
                   const stats = getCustomerOrderStats(c.id);
                   return (
                     <div>
@@ -457,10 +488,19 @@ export const CustomersView: React.FC = () => {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => handleOpenHistory(c)}
+                  onClick={() => {
+                    if (!isPro) {
+                      setProModalFeature('customer_analytics');
+                      return;
+                    }
+                    handleOpenHistory(c);
+                  }}
                   icon={<History className="w-3.5 h-3.5" />}
                 >
-                  {t('customers.history')}
+                  <span className="inline-flex items-center gap-1.5">
+                    <span>{t('customers.history')}</span>
+                    {!isPro && <ProTag showLock />}
+                  </span>
                 </Button>
                 <Button
                   variant="outline"
@@ -540,30 +580,50 @@ export const CustomersView: React.FC = () => {
                   </div>
 
                   {/* Orders Summary Matrix */}
-                  <div className="flex items-center justify-between p-2.5 rounded-xl bg-neutral-50 dark:bg-neutral-900/60 border border-neutral-100 dark:border-neutral-800 text-xs">
-                    <div>
-                      <span className="text-[10px] text-slate-400 block">{t('customers.totalSpent')}:</span>
-                      <span className="font-mono font-extrabold text-slate-900 dark:text-neutral-100 text-sm">
-                        {formatCurrency(stats.totalSpent, activeOrganization?.currency, isPersian)}
+                  {isPro ? (
+                    <div className="flex items-center justify-between p-2.5 rounded-xl bg-neutral-50 dark:bg-neutral-900/60 border border-neutral-100 dark:border-neutral-800 text-xs">
+                      <div>
+                        <span className="text-[10px] text-slate-400 block">{t('customers.totalSpent')}:</span>
+                        <span className="font-mono font-extrabold text-slate-900 dark:text-neutral-100 text-sm">
+                          {formatCurrency(stats.totalSpent, activeOrganization?.currency, isPersian)}
+                        </span>
+                      </div>
+
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-bold text-xs font-mono">
+                        <ShoppingBag className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                        <span>{isPersian ? toPersianDigits(stats.count) : stats.count} {t('customers.ordersCountLabel')}</span>
                       </span>
                     </div>
-
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-bold text-xs font-mono">
-                      <ShoppingBag className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                      <span>{isPersian ? toPersianDigits(stats.count) : stats.count} {t('customers.ordersCountLabel')}</span>
-                    </span>
-                  </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setProModalFeature('customer_analytics')}
+                      className="w-full flex items-center justify-between p-2.5 rounded-xl bg-neutral-50 dark:bg-neutral-900/60 border border-neutral-200/70 dark:border-neutral-800 text-xs text-neutral-600 dark:text-neutral-300 hover:border-indigo-300 dark:hover:border-indigo-800 transition-colors cursor-pointer"
+                    >
+                      <span>{t('customers.ordersCountAndTotal')}</span>
+                      <ProTag showLock />
+                    </button>
+                  )}
 
                   {/* Actions Row */}
                   <div className="flex items-center justify-between gap-1 pt-1 border-t border-neutral-100 dark:border-neutral-800/80">
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => handleOpenHistory(c)}
+                      onClick={() => {
+                        if (!isPro) {
+                          setProModalFeature('customer_analytics');
+                          return;
+                        }
+                        handleOpenHistory(c);
+                      }}
                       icon={<History className="w-3.5 h-3.5" />}
                       className="h-8 px-2.5 text-xs"
                     >
-                      {t('customers.history')}
+                      <span className="inline-flex items-center gap-1.5">
+                        <span>{t('customers.history')}</span>
+                        {!isPro && <ProTag showLock />}
+                      </span>
                     </Button>
 
                     <div className="flex items-center gap-1">
@@ -708,6 +768,22 @@ export const CustomersView: React.FC = () => {
             </div>
           </div>
         </Modal>
+      )}
+
+      {proModalFeature && (
+        <ProFeatureModal
+          isOpen={Boolean(proModalFeature)}
+          onClose={() => setProModalFeature(null)}
+          feature={proModalFeature}
+          liveInsightText={
+            proModalFeature === 'customer_analytics'
+              ? t('proGate.features.customer_analytics.liveInsight', {
+                  customers: isPersian ? toPersianDigits(customers.length.toLocaleString('fa-IR')) : customers.length.toLocaleString('en-US'),
+                  orders: isPersian ? toPersianDigits(orders.length.toLocaleString('fa-IR')) : orders.length.toLocaleString('en-US'),
+                })
+              : t('proGate.features.excel_import_export.liveInsight')
+          }
+        />
       )}
     </div>
   );

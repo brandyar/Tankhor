@@ -25,6 +25,7 @@ import {
 import { DashboardMetricsRibbon } from './DashboardMetricsRibbon';
 import { DashboardAnalyticsCharts } from './DashboardAnalyticsCharts';
 import { DashboardStockAlerts } from './DashboardStockAlerts';
+import { DashboardCloudBackupNudge } from '../../components/pro/DashboardCloudBackupNudge';
 import { useOnboardingTour } from '../onboarding';
 import { useSwrRefresh } from '../../hooks/useSwrRefresh';
 
@@ -300,6 +301,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           onNavigate={onNavigate}
         />
       </div>
+
+      {/* Smart Cloud Backup & Pro Nudge for active free stores */}
+      <DashboardCloudBackupNudge
+        organizationId={activeOrganization?.id}
+        ordersCount={totalOrdersCount}
+        productsCount={products.length}
+      />
 
       {/* 2. Four Operational Quick Access Blocks */}
       <div id="tour-quick-actions" className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-5">

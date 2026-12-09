@@ -57,6 +57,9 @@ import {
 } from 'lucide-react';
 import { exportOrdersToExcel, parseOrdersFromExcel } from '../../utils/excelUtils';
 import { useSwrRefresh } from '../../hooks/useSwrRefresh';
+import { useProFeature } from '../../hooks/useProFeature';
+import { ProFeatureModal } from '../../components/pro/ProFeatureModal';
+import { ProTag } from '../../components/pro/ProTag';
 
 interface OrdersViewProps {
   onNavigateToCreate?: () => void;
@@ -78,6 +81,8 @@ interface OrderItemDisplay {
 export const OrdersView: React.FC<OrdersViewProps> = ({ onNavigateToCreate }) => {
   const { t, locale } = useTranslation();
   const { activeOrganization, permissions } = useOrganization();
+  const { isPro } = useProFeature();
+  const [isExcelProModalOpen, setIsExcelProModalOpen] = useState(false);
   const isPersian = locale === 'fa';
 
   const { hasAccess } = useModuleAccess();
@@ -814,22 +819,40 @@ export const OrdersView: React.FC<OrdersViewProps> = ({ onNavigateToCreate }) =>
             <Button
               variant="outline"
               size="sm"
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => {
+                if (!isPro) {
+                  setIsExcelProModalOpen(true);
+                  return;
+                }
+                fileInputRef.current?.click();
+              }}
               isLoading={isImportingExcel}
               icon={<Upload className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-neutral-500 dark:text-neutral-400" />}
             >
-              <span className="hidden sm:inline">ورود اکسل</span>
-              <span className="sm:hidden">ورود</span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="hidden sm:inline">ورود اکسل</span>
+                <span className="sm:hidden">ورود</span>
+                {!isPro && <ProTag showLock />}
+              </span>
             </Button>
             <Button
               variant="outline"
               size="sm"
-              onClick={handleExportExcel}
+              onClick={() => {
+                if (!isPro) {
+                  setIsExcelProModalOpen(true);
+                  return;
+                }
+                handleExportExcel();
+              }}
               isLoading={isExportingExcel}
               icon={<FileSpreadsheet className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 dark:text-emerald-400" />}
             >
-              <span className="hidden sm:inline">خروجی اکسل</span>
-              <span className="sm:hidden">خروجی</span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="hidden sm:inline">خروجی اکسل</span>
+                <span className="sm:hidden">خروجی</span>
+                {!isPro && <ProTag showLock />}
+              </span>
             </Button>
             {permissions.canCreateOrders && (
               <Button
@@ -1666,6 +1689,13 @@ export const OrdersView: React.FC<OrdersViewProps> = ({ onNavigateToCreate }) =>
         onSuccess={() => {
           loadData(true);
         }}
+      />
+
+      <ProFeatureModal
+        isOpen={isExcelProModalOpen}
+        onClose={() => setIsExcelProModalOpen(false)}
+        feature="excel_import_export"
+        liveInsightText={t('proGate.features.excel_import_export.liveInsight')}
       />
     </div>
   );

@@ -13,6 +13,8 @@ import { EditOrganizationModal } from '../organizations/EditOrganizationModal';
 import { CreateOrganizationModal } from '../organizations/CreateOrganizationModal';
 import { OrganizationMembersSection } from '../organizations/OrganizationMembersSection';
 import { LocalBackupRestoreCard } from './LocalBackupRestoreCard';
+import { ProFeatureModal } from '../../components/pro/ProFeatureModal';
+import { ProTag } from '../../components/pro/ProTag';
 import { ModulesManagementCard } from './ModulesManagementCard';
 import { UpgradeToProModal } from '../../components/modals/UpgradeToProModal';
 import { checkDesktopUpdate } from '../../utils/updater';
@@ -168,6 +170,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ activeSubRoute = 'se
   }, []);
 
   const isProOrg = storageManager.isOrganizationPro(activeOrganization);
+  const [isBrandingProModalOpen, setIsBrandingProModalOpen] = useState(false);
 
   const handleModeChange = (newMode: 'local_offline' | 'cloud_synced') => {
     if (isProOrg && newMode === 'local_offline') {
@@ -487,6 +490,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ activeSubRoute = 'se
                   </button>
                 )}
               </div>
+
+              {!isProOrg && (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 py-3 rounded-xl bg-neutral-50/80 dark:bg-[#161922] border border-neutral-200/80 dark:border-neutral-800 text-xs">
+                  <div className="flex items-center gap-2 text-neutral-600 dark:text-neutral-300">
+                    <ProTag showLock />
+                    <span>{t('proGate.brandingProHint')}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsBrandingProModalOpen(true)}
+                    className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline whitespace-nowrap shrink-0 self-start sm:self-auto cursor-pointer"
+                  >
+                    {t('proGate.upgradeShort')}
+                  </button>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4 rounded-xl bg-neutral-50/70 dark:bg-[#181a20] border border-neutral-200/80 dark:border-neutral-800">
                 <div className="space-y-1">
@@ -903,6 +922,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ activeSubRoute = 'se
         isOpen={isCreateOrgOpen}
         onClose={() => setIsCreateOrgOpen(false)}
         onSuccess={() => refreshOrganizations()}
+      />
+
+      {/* Invoice Branding Pro Feature Modal */}
+      <ProFeatureModal
+        isOpen={isBrandingProModalOpen}
+        onClose={() => setIsBrandingProModalOpen(false)}
+        feature="invoice_branding"
+        liveInsightText={t('proGate.features.invoice_branding.liveInsight')}
       />
     </div>
   );

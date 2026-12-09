@@ -21,6 +21,9 @@ import { confirmAction } from '../../utils/confirm';
 import { Plus, Search, Trash2, Edit, Layers, Filter, X, RefreshCw, FileSpreadsheet, Download, Upload, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { exportProductsToExcel, parseProductsFromExcel } from '../../utils/excelUtils';
 import { useSwrRefresh } from '../../hooks/useSwrRefresh';
+import { useProFeature } from '../../hooks/useProFeature';
+import { ProFeatureModal } from '../../components/pro/ProFeatureModal';
+import { ProTag } from '../../components/pro/ProTag';
 
 interface ProductsViewProps {
   initialCreateMode?: boolean;
@@ -29,6 +32,8 @@ interface ProductsViewProps {
 export const ProductsView: React.FC<ProductsViewProps> = ({ initialCreateMode = false }) => {
   const { t, locale } = useTranslation();
   const { activeOrganization, permissions } = useOrganization();
+  const { isPro } = useProFeature();
+  const [isExcelProModalOpen, setIsExcelProModalOpen] = useState(false);
 
   const [rawProducts, setRawProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -921,21 +926,39 @@ export const ProductsView: React.FC<ProductsViewProps> = ({ initialCreateMode = 
               variant="outline"
               size="sm"
               isLoading={isImportingExcel}
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => {
+                if (!isPro) {
+                  setIsExcelProModalOpen(true);
+                  return;
+                }
+                fileInputRef.current?.click();
+              }}
               icon={<Upload className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-neutral-500 dark:text-neutral-400" />}
             >
-              <span className="hidden sm:inline">ورود اکسل</span>
-              <span className="sm:hidden">ورود</span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="hidden sm:inline">ورود اکسل</span>
+                <span className="sm:hidden">ورود</span>
+                {!isPro && <ProTag showLock />}
+              </span>
             </Button>
             <Button
               variant="outline"
               size="sm"
               isLoading={isExportingExcel}
-              onClick={handleExportExcel}
+              onClick={() => {
+                if (!isPro) {
+                  setIsExcelProModalOpen(true);
+                  return;
+                }
+                handleExportExcel();
+              }}
               icon={<FileSpreadsheet className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 dark:text-emerald-400" />}
             >
-              <span className="hidden sm:inline">خروجی اکسل</span>
-              <span className="sm:hidden">خروجی</span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="hidden sm:inline">خروجی اکسل</span>
+                <span className="sm:hidden">خروجی</span>
+                {!isPro && <ProTag showLock />}
+              </span>
             </Button>
             {permissions.canEditProducts && (
               <Button size="sm" onClick={handleOpenNewProduct} icon={<Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}>
@@ -1303,6 +1326,13 @@ export const ProductsView: React.FC<ProductsViewProps> = ({ initialCreateMode = 
         isOpen={isWebcamScannerOpen}
         onClose={() => setIsWebcamScannerOpen(false)}
         onScan={(code) => setSearch(code)}
+      />
+
+      <ProFeatureModal
+        isOpen={isExcelProModalOpen}
+        onClose={() => setIsExcelProModalOpen(false)}
+        feature="excel_import_export"
+        liveInsightText={t('proGate.features.excel_import_export.liveInsight')}
       />
     </div>
   );

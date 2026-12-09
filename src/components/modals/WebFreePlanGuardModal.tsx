@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useOrganization } from '../../context/OrganizationContext';
 import { useAuth } from '../../context/AuthContext';
+import { useTranslation } from '../../i18n';
 import { storageManager } from '../../storage';
 import { directusClient } from '../../api/directus';
 import { useProjectSettings } from '../../hooks/useProjectSettings';
@@ -27,6 +28,7 @@ import {
 } from 'lucide-react';
 
 export const WebFreePlanGuardModal: React.FC = () => {
+  const { t } = useTranslation();
   const { organizations, activeOrganization, selectOrganization, refreshOrganizations } = useOrganization();
   const { logout, updateUserOrganization } = useAuth();
   const { settings } = useProjectSettings();
@@ -191,15 +193,7 @@ export const WebFreePlanGuardModal: React.FC = () => {
           </div>
 
           <p className="text-xs sm:text-sm text-slate-600 dark:text-neutral-300 leading-relaxed max-w-3xl pt-1">
-            {!hasUsedTrial ? (
-              <>
-                جهت دسترسی به پنل آنلاین و تحت وب در مرورگر، می‌توانید همین حالا <strong className="text-emerald-600 dark:text-emerald-400 font-bold">تست ۱۴ روزه رایگان Pro</strong> را بدون نیاز به کارت بانکی فعال کنید؛ یا نرم‌افزار دسکتاپ تن‌خور را برای <strong className="text-slate-800 dark:text-white font-bold">استفاده ۱۰۰٪ رایگان و آفلاین</strong> روی رایانه شخصی خود دریافت نمایید.
-              </>
-            ) : (
-              <>
-                مهلت تست رایگان ۱۴ روزه شما به پایان رسیده است. دسترسی به نسخه ابری و این پنل تحت وب مرورگر از طریق اشتراک <strong className="text-indigo-600 dark:text-indigo-400 font-bold">Pro</strong> امکان‌پذیر است. چنانچه تمایلی به خرید یا تمدید اشتراک ابری ندارید، تمامی اطلاعات شما در سرور محفوظ است؛ برای <strong className="text-emerald-600 dark:text-emerald-400 font-bold">استفاده ۱۰۰٪ رایگان و انتقال داده‌ها به دستگاه شخصی</strong>، کافی است نرم‌افزار دسکتاپ تن‌خور را دانلود و اجرا نمایید تا با یک کلیک تمامی اطلاعات به پایگاه‌داده محلی رایانه شما منتقل شود.
-              </>
-            )}
+            {!hasUsedTrial ? t('proGate.webGuard.welcomeSub') : t('proGate.webGuard.expiredSub')}
           </p>
         </div>
 
@@ -253,8 +247,22 @@ export const WebFreePlanGuardModal: React.FC = () => {
                     {!hasUsedTrial ? 'ورود فوری به پنل ابری' : 'فعال‌سازی و تمدید پنل ابری'}
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-neutral-400 leading-relaxed">
-                    دسترسی آنلاین به همین پنل مرورگر، بدون نیاز به نصب نرم‌افزار، همراه با همگام‌سازی خودکار و اتصال نامحدود اعضای تیم.
+                    {t('proGate.webGuard.proHighlightsTitle')}
                   </p>
+                  <ul className="space-y-1.5 pt-1 text-[11px] text-slate-600 dark:text-neutral-300">
+                    <li className="flex items-start gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                      <span>{t('proGate.webGuard.proHighlight1')}</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                      <span>{t('proGate.webGuard.proHighlight2')}</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                      <span>{t('proGate.webGuard.proHighlight3')}</span>
+                    </li>
+                  </ul>
                 </div>
               </div>
 
@@ -320,19 +328,19 @@ export const WebFreePlanGuardModal: React.FC = () => {
                   <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white dark:bg-[#202534] border border-slate-200/80 dark:border-neutral-700/60 text-slate-800 dark:text-white flex items-center justify-center shadow-xs shrink-0">
                     <Monitor className="w-5 h-5 sm:w-6 sm:h-6 text-slate-800 dark:text-white" />
                   </div>
-                  <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800/60 px-3 py-1 rounded-full">
-                    ۱۰۰٪ رایگان دائمی
+                  <span className="text-xs font-bold text-slate-700 dark:text-neutral-200 bg-slate-200/80 dark:bg-neutral-800 border border-slate-300/70 dark:border-neutral-700 px-3 py-1 rounded-full">
+                    {t('proGate.webGuard.desktopBadge')}
                   </span>
                 </div>
 
                 <div className="space-y-1 sm:space-y-1.5">
                   <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                    دانلود نرم‌افزار دسکتاپ و استفاده محلی
+                    {t('proGate.webGuard.desktopTitle')}
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-neutral-400 leading-relaxed">
                     {!hasUsedTrial
-                      ? 'می‌توانید تن‌خور را به صورت کاملاً رایگان و آفلاین روی رایانه خود نصب کنید. تمامی اطلاعات روی سیستم خودتان ذخیره می‌شود.'
-                      : 'برای استفاده ۱۰۰٪ رایگان و انتقال تمامی اطلاعات ثبت‌شده به پایگاه‌داده محلی، نرم‌افزار دسکتاپ تن‌خور را دانلود و نصب نمایید. با لاگین، دریافت اطلاعات فعال است.'}
+                      ? t('proGate.webGuard.desktopDescNew')
+                      : t('proGate.webGuard.desktopDescExpired')}
                   </p>
                 </div>
               </div>

@@ -14,13 +14,16 @@ import { DataTable, Column } from '../../components/ui/DataTable';
 import { toPersianDigits } from '../../utils/formatters';
 import { confirmAction } from '../../utils/confirm';
 import { Layers, MapPin, Barcode as BarcodeIcon, Plus, Trash2, Edit } from 'lucide-react';
+import { ProFeatureBlurGate } from '../../components/pro/ProFeatureBlurGate';
 
 export const LocationsView: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const { activeOrganization } = useOrganization();
+  const isPersian = locale === 'fa';
 
   const [locations, setLocations] = useState<WarehouseLocation[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
+  const [variantsCount, setVariantsCount] = useState(0);
   const [selectedWarehouseFilter, setSelectedWarehouseFilter] = useState<number | ''>('');
   const [isLoading, setIsLoading] = useState(true);
 
@@ -43,14 +46,16 @@ export const LocationsView: React.FC = () => {
     try {
       const adapter = storageManager.getAdapter();
       const orgId = activeOrganization?.id;
-      const [wList, locList] = await Promise.all([
+      const [wList, locList, vList] = await Promise.all([
         adapter.getWarehouses({ organization_id: orgId }),
         adapter.getWarehouseLocations({
           warehouse_id: selectedWarehouseFilter ? Number(selectedWarehouseFilter) : undefined,
         }),
+        adapter.getVariants({ organization_id: orgId }).catch(() => []),
       ]);
       setWarehouses(wList);
       setLocations(locList);
+      setVariantsCount(vList.length);
     } catch (err) {
       console.error('[LocationsView] Error loading data:', err);
     } finally {
@@ -179,7 +184,25 @@ export const LocationsView: React.FC = () => {
     },
   ];
 
+  const locationLiveInsight = variantsCount > 0
+    ? t('proGate.features.warehouse_locations.liveInsight', {
+        variants: isPersian ? toPersianDigits(variantsCount.toLocaleString('fa-IR')) : variantsCount.toLocaleString('en-US'),
+      })
+    : null;
+
   return (
+    <ProFeatureBlurGate
+      feature="warehouse_locations"
+      liveInsightText={locationLiveInsight}
+      liveMetricBadge={
+        variantsCount > 0
+          ? {
+              label: isPersian ? 'تنوع کالا' : 'Active Variants',
+              value: isPersian ? toPersianDigits(variantsCount.toLocaleString('fa-IR')) : variantsCount.toLocaleString('en-US'),
+            }
+          : null
+      }
+    >
     <div className="space-y-6">
       <PageHeader
         title={t('inventory.locationsTitle')}
@@ -394,5 +417,6 @@ export const LocationsView: React.FC = () => {
         </form>
       </Modal>
     </div>
+    </ProFeatureBlurGate>
   );
 };

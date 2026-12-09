@@ -14,12 +14,18 @@ import { DataTable, Column } from '../../components/ui/DataTable';
 import { toPersianDigits, formatDate } from '../../utils/formatters';
 import { confirmAction } from '../../utils/confirm';
 import { Warehouse as WarehouseIcon, Building2, Store, Plus, Trash2, Edit, Phone, MapPin } from 'lucide-react';
+import { useProFeature } from '../../hooks/useProFeature';
+import { ProFeatureModal } from '../../components/pro/ProFeatureModal';
+import { ProTag } from '../../components/pro/ProTag';
 
 export const WarehousesView: React.FC = () => {
   const { t, locale } = useTranslation();
   const { activeOrganization } = useOrganization();
+  const { isPro } = useProFeature();
 
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
+  const [totalWarehouseCount, setTotalWarehouseCount] = useState(0);
+  const [isProModalOpen, setIsProModalOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [isLoading, setIsLoading] = useState(true);
 
@@ -46,6 +52,8 @@ export const WarehousesView: React.FC = () => {
         organization_id: activeOrganization?.id,
       });
 
+      setTotalWarehouseCount(list.length);
+
       let filtered = list;
       if (search.trim()) {
         const term = search.toLowerCase();
@@ -69,7 +77,14 @@ export const WarehousesView: React.FC = () => {
     loadWarehouses();
   }, [activeOrganization, search]);
 
+  const isAtFreeWarehouseLimit = !isPro && totalWarehouseCount >= 1;
+
   const handleOpenModal = (w?: Warehouse) => {
+    if (!w && isAtFreeWarehouseLimit) {
+      setIsProModalOpen(true);
+      return;
+    }
+
     if (w) {
       setEditingWarehouse(w);
       setName(w.name || '');
@@ -190,7 +205,10 @@ export const WarehousesView: React.FC = () => {
         subtitle={t('inventory.warehousesManagementSubtitle')}
         action={
           <Button onClick={() => handleOpenModal()} icon={<Plus className="w-4 h-4" />}>
-            {t('inventory.newWarehouse')}
+            <span className="inline-flex items-center gap-2">
+              <span>{t('inventory.newWarehouse')}</span>
+              {isAtFreeWarehouseLimit && <ProTag showLock />}
+            </span>
           </Button>
         }
       />
@@ -395,6 +413,15 @@ export const WarehousesView: React.FC = () => {
           </div>
         </form>
       </Modal>
+
+      <ProFeatureModal
+        isOpen={isProModalOpen}
+        onClose={() => setIsProModalOpen(false)}
+        feature="multi_warehouse"
+        liveInsightText={t('proGate.features.multi_warehouse.liveInsight', {
+          warehouses: isPersian ? toPersianDigits(totalWarehouseCount) : totalWarehouseCount,
+        })}
+      />
     </div>
   );
 };

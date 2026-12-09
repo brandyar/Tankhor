@@ -20,8 +20,9 @@ import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 import { DataTable } from '../../components/ui/DataTable';
 import { Pagination } from '../../components/ui/Pagination';
-import { formatDate } from '../../utils/formatters';
+import { formatDate, toPersianDigits } from '../../utils/formatters';
 import { confirmAction } from '../../utils/confirm';
+import { ProFeatureBlurGate } from '../../components/pro/ProFeatureBlurGate';
 import {
   ArrowLeftRight,
   Plus,
@@ -384,7 +385,25 @@ export const TransfersView: React.FC = () => {
     return filteredTransfers.slice(start, start + pageSize);
   }, [filteredTransfers, currentPage, pageSize]);
 
+  const transferLiveInsight = variants.length > 0
+    ? t('proGate.features.stock_transfers.liveInsight', {
+        variants: isPersian ? toPersianDigits(variants.length.toLocaleString('fa-IR')) : variants.length.toLocaleString('en-US'),
+      })
+    : null;
+
   return (
+    <ProFeatureBlurGate
+      feature="stock_transfers"
+      liveInsightText={transferLiveInsight}
+      liveMetricBadge={
+        warehouses.length > 0
+          ? {
+              label: isPersian ? 'انبار فعال' : 'Warehouses',
+              value: isPersian ? toPersianDigits(warehouses.length) : String(warehouses.length),
+            }
+          : null
+      }
+    >
     <div className="space-y-6">
       <PageHeader
         title={t('inventory.transfersViewTitle')}
@@ -858,5 +877,6 @@ export const TransfersView: React.FC = () => {
         </Modal>
       )}
     </div>
+    </ProFeatureBlurGate>
   );
 };

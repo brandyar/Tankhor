@@ -19,10 +19,12 @@ import {
 import { FinancialAccount } from '../../types/accounting';
 import { useModuleAccess } from '../../hooks/useModuleAccess';
 import { PosShiftModal } from '../../components/modals/PosShiftModal';
+import { useProFeature } from '../../hooks/useProFeature';
+import { ProFeatureModal } from '../../components/pro/ProFeatureModal';
 import { confirmAction } from '../../utils/confirm';
 import { toPersianDigits, matchesSearchQuery, formatCurrency } from '../../utils/formatters';
 import { Button } from '../../components/ui/Button';
-import { ShoppingCart, ChevronUp, X } from 'lucide-react';
+import { ShoppingCart, ChevronUp, X, PauseCircle } from 'lucide-react';
 
 // Sub-components
 import { CreateOrderHeader } from './components/CreateOrderHeader';
@@ -32,6 +34,8 @@ import { OrderPaymentSection, POSPaymentType } from './components/OrderPaymentSe
 import { OrderReceiptModal, SavedOrderData } from './components/OrderReceiptModal';
 import { QuickCustomerModal } from './components/QuickCustomerModal';
 import { FullscreenPosTerminal } from './components/FullscreenPosTerminal';
+import { HeldCartsModal } from './components/HeldCartsModal';
+import { HeldCart, loadHeldCarts, saveHeldCarts, createHeldCartId } from './utils/heldCartsStorage';
 import { WebcamBarcodeScannerModal, WebcamScanResult } from '../../components/modals/WebcamBarcodeScannerModal';
 
 export const CreateOrderView: React.FC<{ onOrderCreated?: () => void }> = ({ onOrderCreated }) => {
@@ -73,9 +77,19 @@ export const CreateOrderView: React.FC<{ onOrderCreated?: () => void }> = ({ onO
     (currentUserMember.can_change_warehouse === false || currentUserMember.role === 'sales')
   );
 
-  // POS Shift State
+  // POS Shift State (Pro feature)
+  const { isPro } = useProFeature();
   const [activeShift, setActiveShift] = useState<PosShift | null>(null);
   const [isShiftModalOpen, setIsShiftModalOpen] = useState(false);
+  const [isShiftProModalOpen, setIsShiftProModalOpen] = useState(false);
+
+  const handleOpenShiftModal = () => {
+    if (!isPro) {
+      setIsShiftProModalOpen(true);
+      return;
+    }
+    setIsShiftModalOpen(true);
+  };
 
   // Core Data
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -241,6 +255,23 @@ export const CreateOrderView: React.FC<{ onOrderCreated?: () => void }> = ({ onO
 
   // Quick Customer Modal
   const [isAddCustomerModalOpen, setIsAddCustomerModalOpen] = useState(false);
+
+  // Held / Parked Carts State
+  const [heldCarts, setHeldCarts] = useState<HeldCart[]>([]);
+  const [isHeldCartsModalOpen, setIsHeldCartsModalOpen] = useState(false);
+  const [heldCartsModalMode, setHeldCartsModalMode] = useState<'hold' | 'list'>('list');
+
+  useEffect(() => {
+    setHeldCarts(loadHeldCarts(activeOrganization?.id, user?.id));
+  }, [activeOrganization?.id, user?.id]);
+
+  const persistHeldCarts = useCallback(
+    (nextCarts: HeldCart[]) => {
+      setHeldCarts(nextCarts);
+      saveHeldCarts(activeOrganization?.id, user?.id, nextCarts);
+    },
+    [activeOrganization?.id, user?.id]
+  );
 
   // Stock Calculation Helper for Selected Warehouse
   const getVariantAvailableStock = (variantId: number, warehouseId = selectedWarehouseId): number => {
@@ -569,6 +600,170 @@ export const CreateOrderView: React.FC<{ onOrderCreated?: () => void }> = ({ onO
   const grandTotal = Math.max(0, taxableSubtotal + taxAmount);
   const cashChange = Math.max(0, cashReceived - grandTotal);
 
+  const selectedCustomerObj = useMemo(
+    () => customers.find((c) => c.id === selectedCustomerId),
+    [customers, selectedCustomerId]
+  );
+
+  // Build snapshot of the current active cart for holding
+  const buildHeldCartSnapshot = (customLabel?: string, sequenceOffset = 1): HeldCart => {
+    const selectedCust = customers.find((c) => c.id === selectedCustomerId);
+    const selectedWh = warehouses.find((w) => w.id === selectedWarehouseId);
+    const nextNum = heldCarts.length + sequenceOffset;
+    const fallbackLabel =
+      selectedCust?.name ||
+      t('orders.defaultHeldLabel', {
+        number: isPersian ? toPersianDigits(nextNum) : nextNum,
+      });
+
+    return {
+      id: createHeldCartId(),
+      label: (customLabel || '').trim() || fallbackLabel,
+      createdAt: new Date().toISOString(),
+      customerId: selectedCustomerId,
+      customerName: selectedCust?.name,
+      warehouseId: selectedWarehouseId,
+      warehouseName: selectedWh?.name,
+      items: cart.map((line) => ({ ...line })),
+      extraDiscount,
+      hasTax,
+      paymentType,
+      orderNotes,
+      totalAmount: grandTotal,
+      totalQty: cart.reduce((sum, line) => sum + line.quantity, 0),
+    };
+  };
+
+  const resetActiveCartForNextCustomer = () => {
+    cartRef.current = [];
+    setCart([]);
+    setSelectedCustomerId(0);
+    setExtraDiscount(0);
+    setHasTax(false);
+    setOrderNotes('');
+    setCashReceived(0);
+    setErrorMsg(null);
+  };
+
+  const handleOpenHoldCartModal = () => {
+    if (cart.length === 0) {
+      setHeldCartsModalMode('list');
+      setIsHeldCartsModalOpen(true);
+      return;
+    }
+    setHeldCartsModalMode('hold');
+    setIsHeldCartsModalOpen(true);
+  };
+
+  const handleOpenHeldCartsListModal = () => {
+    setHeldCartsModalMode('list');
+    setIsHeldCartsModalOpen(true);
+  };
+
+  const handleConfirmHoldCart = (labelInput: string) => {
+    if (cart.length === 0) return;
+    const snapshot = buildHeldCartSnapshot(labelInput);
+    persistHeldCarts([snapshot, ...heldCarts]);
+    resetActiveCartForNextCustomer();
+    setIsHeldCartsModalOpen(false);
+    setIsMobileCartDrawerOpen(false);
+    showToast('success', t('orders.cartHeldSuccess', { label: snapshot.label }));
+  };
+
+  const handleResumeHeldCart = (held: HeldCart) => {
+    // Resolve target warehouse (respect locked warehouse rules)
+    const canRestoreWh =
+      !isWarehouseLocked &&
+      held.warehouseId > 0 &&
+      warehouses.some((w) => w.id === held.warehouseId);
+    const targetWhId = canRestoreWh ? held.warehouseId : selectedWarehouseId;
+
+    // Rehydrate variants from latest catalog and validate live warehouse stock
+    let adjustedCount = 0;
+    const restoredLines: CartLine[] = [];
+
+    for (const line of held.items) {
+      const latestVariant = variants.find((v) => v.id === line.variant.id) || line.variant;
+      const available = getVariantAvailableStock(latestVariant.id, targetWhId);
+      if (available <= 0) {
+        adjustedCount += 1;
+        continue;
+      }
+      const safeQty = Math.min(line.quantity, available);
+      if (safeQty < line.quantity) {
+        adjustedCount += 1;
+      }
+      restoredLines.push({
+        ...line,
+        variant: latestVariant,
+        quantity: safeQty,
+      });
+    }
+
+    if (restoredLines.length === 0) {
+      showToast('error', t('orders.cartResumedAllOutOfStock'));
+      return;
+    }
+
+    // Remove resumed cart from queue; auto-park active cart if non-empty so nothing is lost
+    const remaining = heldCarts.filter((c) => c.id !== held.id);
+    const hadActiveCart = cart.length > 0;
+    let nextHeldList = remaining;
+    if (hadActiveCart) {
+      const autoLabel = selectedCustomerObj?.name || t('orders.autoHeldLabel');
+      const autoSnapshot = buildHeldCartSnapshot(autoLabel, 0);
+      nextHeldList = [autoSnapshot, ...remaining];
+    }
+
+    persistHeldCarts(nextHeldList);
+
+    if (canRestoreWh) {
+      setSelectedWarehouseId(held.warehouseId);
+    }
+    const customerStillExists =
+      held.customerId > 0 && customers.some((c) => c.id === held.customerId);
+    setSelectedCustomerId(customerStillExists ? held.customerId : 0);
+    cartRef.current = restoredLines;
+    setCart(restoredLines);
+    setExtraDiscount(held.extraDiscount || 0);
+    setHasTax(Boolean(held.hasTax));
+    setOrderNotes(held.orderNotes || '');
+    setCashReceived(0);
+    setErrorMsg(null);
+    if (held.paymentType) {
+      handlePaymentTypeChange(held.paymentType);
+    }
+
+    setIsHeldCartsModalOpen(false);
+
+    if (adjustedCount > 0) {
+      showToast(
+        'error',
+        t('orders.cartResumedStockAdjusted', {
+          label: held.label,
+          count: isPersian ? toPersianDigits(adjustedCount) : adjustedCount,
+        })
+      );
+    } else if (hadActiveCart) {
+      showToast('success', t('orders.cartSwappedSuccess', { label: held.label }));
+    } else {
+      showToast('success', t('orders.cartResumedSuccess', { label: held.label }));
+    }
+  };
+
+  const handleDeleteHeldCart = async (heldId: string) => {
+    if (await confirmAction(t('orders.confirmDeleteHeldCart'))) {
+      persistHeldCarts(heldCarts.filter((c) => c.id !== heldId));
+    }
+  };
+
+  const handleClearAllHeldCarts = async () => {
+    if (heldCarts.length === 0) return;
+    if (await confirmAction(t('orders.confirmClearAllHeld'))) {
+      persistHeldCarts([]);
+    }
+  };
+
   const handlePreviewPrint = () => {
     if (cart.length === 0) return;
     const selectedCust = customers.find((c) => c.id === selectedCustomerId);
@@ -893,7 +1088,7 @@ export const CreateOrderView: React.FC<{ onOrderCreated?: () => void }> = ({ onO
         <FullscreenPosTerminal
           onClose={() => setIsFullscreenPos(false)}
           activeShift={activeShift}
-          onOpenShiftModal={() => setIsShiftModalOpen(true)}
+          onOpenShiftModal={handleOpenShiftModal}
           onOpenCustomerModal={() => setIsAddCustomerModalOpen(true)}
           customers={customers}
           selectedCustomerId={selectedCustomerId}
@@ -960,6 +1155,9 @@ export const CreateOrderView: React.FC<{ onOrderCreated?: () => void }> = ({ onO
           scannerToast={scannerToast}
           errorMsg={errorMsg}
           onOpenWebcamScanner={() => setIsWebcamScannerOpen(true)}
+          heldCartsCount={heldCarts.length}
+          onOpenHoldCart={handleOpenHoldCartModal}
+          onOpenHeldCartsList={handleOpenHeldCartsListModal}
         />
       )}
 
@@ -968,11 +1166,14 @@ export const CreateOrderView: React.FC<{ onOrderCreated?: () => void }> = ({ onO
         {/* Top Action Header Bar */}
         <CreateOrderHeader
           activeShift={activeShift}
-          onOpenShiftModal={() => setIsShiftModalOpen(true)}
+          onOpenShiftModal={handleOpenShiftModal}
           onPreviewPrint={handlePreviewPrint}
           onOpenCustomerModal={() => setIsAddCustomerModalOpen(true)}
           onClearCart={handleClearCart}
           cartLength={cart.length}
+          heldCartsCount={heldCarts.length}
+          onOpenHoldCart={handleOpenHoldCartModal}
+          onOpenHeldCartsList={handleOpenHeldCartsListModal}
           scannerToast={scannerToast}
           errorMsg={errorMsg}
           onToggleFullscreenPos={() => setIsFullscreenPos(true)}
@@ -1012,6 +1213,7 @@ export const CreateOrderView: React.FC<{ onOrderCreated?: () => void }> = ({ onO
               hasTax={hasTax}
               setHasTax={setHasTax}
               taxAmount={taxAmount}
+              onHoldCart={handleOpenHoldCartModal}
             />
 
             <OrderPaymentSection
@@ -1092,6 +1294,17 @@ export const CreateOrderView: React.FC<{ onOrderCreated?: () => void }> = ({ onO
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {heldCarts.length > 0 && (
+              <button
+                type="button"
+                onClick={handleOpenHeldCartsListModal}
+                className="h-10 px-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 flex items-center gap-1.5 text-xs font-bold shrink-0"
+                title={t('orders.heldCarts')}
+              >
+                <PauseCircle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                <span className="font-mono">{isPersian ? toPersianDigits(heldCarts.length) : heldCarts.length}</span>
+              </button>
+            )}
             <Button
               type="button"
               variant="primary"
@@ -1167,6 +1380,7 @@ export const CreateOrderView: React.FC<{ onOrderCreated?: () => void }> = ({ onO
                   hasTax={hasTax}
                   setHasTax={setHasTax}
                   taxAmount={taxAmount}
+                  onHoldCart={handleOpenHoldCartModal}
                 />
 
                 <OrderPaymentSection
@@ -1238,11 +1452,18 @@ export const CreateOrderView: React.FC<{ onOrderCreated?: () => void }> = ({ onO
         organizationName={activeOrganization?.name}
       />
 
-      {/* POS Shift Management Modal */}
+      {/* POS Shift Management Modal (Pro) */}
       <PosShiftModal
         isOpen={isShiftModalOpen}
         onClose={() => setIsShiftModalOpen(false)}
         onShiftChanged={(newShift) => setActiveShift(newShift)}
+      />
+
+      <ProFeatureModal
+        isOpen={isShiftProModalOpen}
+        onClose={() => setIsShiftProModalOpen(false)}
+        feature="pos_shifts"
+        liveInsightText={t('proGate.features.pos_shifts.liveInsight')}
       />
 
       {/* Webcam Barcode Scanner Modal (Standard & Fullscreen POS) */}
@@ -1252,6 +1473,21 @@ export const CreateOrderView: React.FC<{ onOrderCreated?: () => void }> = ({ onO
         onScan={(code) => processScannedBarcode(code, false)}
         allowContinuous
         defaultContinuous
+      />
+
+      {/* Held / Parked Carts Modal (Standard & Fullscreen POS) */}
+      <HeldCartsModal
+        isOpen={isHeldCartsModalOpen}
+        initialMode={heldCartsModalMode}
+        onClose={() => setIsHeldCartsModalOpen(false)}
+        heldCarts={heldCarts}
+        currentCartCount={cart.length}
+        currentCartTotal={grandTotal}
+        currentCustomerName={selectedCustomerObj?.name}
+        onConfirmHold={handleConfirmHoldCart}
+        onResumeCart={handleResumeHeldCart}
+        onDeleteCart={handleDeleteHeldCart}
+        onClearAllHeld={handleClearAllHeldCarts}
       />
     </div>
   );

@@ -13,6 +13,7 @@ import { DataTable } from '../../components/ui/DataTable';
 import { formatDate } from '../../utils/formatters';
 import { confirmAction } from '../../utils/confirm';
 import { Truck, Plus, Search, Edit, Phone, Mail, MapPin, UserCheck, Trash2 } from 'lucide-react';
+import { ProFeatureBlurGate } from '../../components/pro/ProFeatureBlurGate';
 
 export const SuppliersView: React.FC = () => {
   const { t, locale } = useTranslation();
@@ -122,6 +123,10 @@ export const SuppliersView: React.FC = () => {
   });
 
   return (
+    <ProFeatureBlurGate
+      feature="suppliers"
+      liveInsightText={t('proGate.features.suppliers.liveInsight')}
+    >
     <div className="space-y-6">
       <PageHeader
         title={t('purchasing.suppliersViewTitle')}
@@ -389,5 +394,6 @@ export const SuppliersView: React.FC = () => {
         </form>
       </Modal>
     </div>
+    </ProFeatureBlurGate>
   );
 };

@@ -40,6 +40,7 @@ import {
 } from 'lucide-react';
 import { useModuleAccess } from '../../hooks/useModuleAccess';
 import { useSwrRefresh } from '../../hooks/useSwrRefresh';
+import { ProFeatureBlurGate } from '../../components/pro/ProFeatureBlurGate';
 
 interface PurchaseOrdersViewProps {
   initialCreateMode?: boolean;
@@ -590,7 +591,25 @@ export const PurchaseOrdersView: React.FC<PurchaseOrdersViewProps> = ({ initialC
     );
   });
 
+  const poLiveInsight = products.length > 0
+    ? t('proGate.features.purchase_orders.liveInsight', {
+        products: isPersian ? toPersianDigits(products.length.toLocaleString('fa-IR')) : products.length.toLocaleString('en-US'),
+      })
+    : null;
+
   return (
+    <ProFeatureBlurGate
+      feature="purchase_orders"
+      liveInsightText={poLiveInsight}
+      liveMetricBadge={
+        products.length > 0
+          ? {
+              label: isPersian ? 'محصول ثبت‌شده' : 'Catalog Products',
+              value: isPersian ? toPersianDigits(products.length.toLocaleString('fa-IR')) : products.length.toLocaleString('en-US'),
+            }
+          : null
+      }
+    >
     <div className="space-y-6">
       <PageHeader
         title={t('purchasing.poViewTitle')}
@@ -1213,5 +1232,6 @@ export const PurchaseOrdersView: React.FC<PurchaseOrdersViewProps> = ({ initialC
         </Modal>
       )}
     </div>
+    </ProFeatureBlurGate>
   );
 };

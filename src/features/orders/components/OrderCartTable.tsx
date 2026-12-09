@@ -3,7 +3,7 @@ import { useTranslation } from '../../../i18n';
 import { ProductVariant } from '../../../types';
 import { Badge } from '../../../components/ui/Badge';
 import { formatCurrency } from '../../../utils/formatters';
-import { ShoppingCart, Package, Trash2 } from 'lucide-react';
+import { ShoppingCart, Package, Trash2, PauseCircle } from 'lucide-react';
 
 export interface CartLine {
   variant: ProductVariant;
@@ -23,6 +23,7 @@ interface OrderCartTableProps {
   hasTax: boolean;
   setHasTax: (val: boolean) => void;
   taxAmount: number;
+  onHoldCart?: () => void;
 }
 
 export const OrderCartTable: React.FC<OrderCartTableProps> = ({
@@ -35,6 +36,7 @@ export const OrderCartTable: React.FC<OrderCartTableProps> = ({
   hasTax,
   setHasTax,
   taxAmount,
+  onHoldCart,
 }) => {
   const { t, locale } = useTranslation();
   const isPersian = locale === 'fa';
@@ -42,12 +44,25 @@ export const OrderCartTable: React.FC<OrderCartTableProps> = ({
   return (
     <div className="space-y-4">
       {/* Invoice Terminal Header */}
-      <div className="flex items-center justify-between pb-3 border-b border-[#ebebeb] dark:border-neutral-800">
-        <div className="flex items-center gap-2">
-          <ShoppingCart className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-          <h2 className="font-bold text-[#171717] dark:text-neutral-100 text-sm">{t('orders.invoiceItems')}</h2>
+      <div className="flex items-center justify-between pb-3 border-b border-[#ebebeb] dark:border-neutral-800 gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <ShoppingCart className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+          <h2 className="font-bold text-[#171717] dark:text-neutral-100 text-sm truncate">{t('orders.invoiceItems')}</h2>
         </div>
-        <Badge variant="neutral">{t('orders.itemsCount', { count: cart.length })}</Badge>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {onHoldCart && cart.length > 0 && (
+            <button
+              type="button"
+              onClick={onHoldCart}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 hover:bg-amber-100 dark:hover:bg-amber-950/70 transition-colors"
+              title={t('orders.holdCart')}
+            >
+              <PauseCircle className="w-3.5 h-3.5" />
+              <span>{t('orders.holdCart')}</span>
+            </button>
+          )}
+          <Badge variant="neutral">{t('orders.itemsCount', { count: cart.length })}</Badge>
+        </div>
       </div>
 
       {/* Cart Items List */}

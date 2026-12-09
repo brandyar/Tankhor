@@ -2,7 +2,8 @@ import React from 'react';
 import { useTranslation } from '../../../i18n';
 import { PosShift } from '../../../types';
 import { Button } from '../../../components/ui/Button';
-import { Receipt, Clock, Printer, UserPlus, RotateCcw, CheckCircle2, AlertCircle, Maximize2 } from 'lucide-react';
+import { Receipt, Clock, Printer, UserPlus, RotateCcw, CheckCircle2, AlertCircle, Maximize2, PauseCircle } from 'lucide-react';
+import { toPersianDigits } from '../../../utils/formatters';
 
 interface CreateOrderHeaderProps {
   activeShift: PosShift | null;
@@ -11,6 +12,9 @@ interface CreateOrderHeaderProps {
   onOpenCustomerModal: () => void;
   onClearCart: () => void;
   cartLength: number;
+  heldCartsCount?: number;
+  onOpenHoldCart?: () => void;
+  onOpenHeldCartsList?: () => void;
   scannerToast: { type: 'success' | 'error'; message: string } | null;
   errorMsg: string | null;
   onToggleFullscreenPos?: () => void;
@@ -23,6 +27,9 @@ export const CreateOrderHeader: React.FC<CreateOrderHeaderProps> = ({
   onOpenCustomerModal,
   onClearCart,
   cartLength,
+  heldCartsCount = 0,
+  onOpenHoldCart,
+  onOpenHeldCartsList,
   scannerToast,
   errorMsg,
   onToggleFullscreenPos,
@@ -92,6 +99,45 @@ export const CreateOrderHeader: React.FC<CreateOrderHeaderProps> = ({
               <span>{isPersian ? 'شیفت' : 'Shift'}</span>
             )}
           </Button>
+
+          {/* Held Carts List Button */}
+          {onOpenHeldCartsList && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onOpenHeldCartsList}
+              icon={<PauseCircle className={`w-3.5 h-3.5 ${heldCartsCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-neutral-500'}`} />}
+              className={`text-xs px-2 sm:px-3 h-8 sm:h-9 ${
+                heldCartsCount > 0
+                  ? 'border-amber-300 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 hover:bg-amber-100/70 dark:hover:bg-amber-950/50'
+                  : ''
+              }`}
+              title={t('orders.heldCarts')}
+            >
+              <span className="hidden sm:inline">{t('orders.heldCarts')}</span>
+              {heldCartsCount > 0 && (
+                <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-amber-600 text-white text-[10px] font-mono font-bold">
+                  {isPersian ? toPersianDigits(heldCartsCount) : heldCartsCount}
+                </span>
+              )}
+            </Button>
+          )}
+
+          {/* Hold Active Cart Quick Button - Desktop */}
+          {onOpenHoldCart && cartLength > 0 && (
+            <div className="hidden xl:block">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onOpenHoldCart}
+                icon={<PauseCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />}
+                className="text-xs px-2.5 h-8 sm:h-9"
+                title={t('orders.holdCart')}
+              >
+                <span>{t('orders.holdCart')}</span>
+              </Button>
+            </div>
+          )}
 
           {/* Quick Customer Button - Icon Only on Mobile, Icon + Text on Desktop */}
           <Button
