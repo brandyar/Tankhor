@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Crown, Lock, X, ArrowUpRight, ShieldCheck } from 'lucide-react';
+import { Check, Crown, Sparkles, X, ArrowUpRight, ShieldCheck } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { PRO_FEATURES, ProFeatureKey } from '../../hooks/useProFeature';
 import { Button } from '../ui/Button';
@@ -29,7 +29,7 @@ export const ProFeatureModal: React.FC<ProFeatureModalProps> = ({
     <>
       {isOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-950/60 backdrop-blur-xs"
+          className="tankhor-modal-backdrop fixed inset-0 z-[1100] flex items-center justify-center p-4 bg-neutral-950/60 backdrop-blur-xs"
           onClick={(e) => {
             if (e.target === e.currentTarget) onClose();
           }}
@@ -44,8 +44,8 @@ export const ProFeatureModal: React.FC<ProFeatureModalProps> = ({
                   <Crown className="w-5 h-5" />
                 </div>
                 <div className="space-y-1">
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-indigo-600 dark:text-indigo-400">
-                    <Lock className="w-3.5 h-3.5" />
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-amber-600 dark:text-amber-400">
+                    <Sparkles className="w-3.5 h-3.5" />
                     <span>{t('proGate.eyebrow')}</span>
                   </div>
                   <h2 className="text-base sm:text-lg font-bold text-neutral-900 dark:text-white leading-snug">

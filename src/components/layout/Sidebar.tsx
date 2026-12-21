@@ -36,7 +36,6 @@ import {
   HardDrive,
   Building2,
   ArrowUpCircle,
-  Lock,
   Calculator,
   Receipt,
   Wallet,
@@ -59,6 +58,8 @@ import {
 } from 'lucide-react';
 import { UserProfileModal } from '../modals/UserProfileModal';
 import { FeedbackModal } from '../modals/FeedbackModal';
+import { UpgradeToProModal } from '../modals/UpgradeToProModal';
+import { toPersianDigits } from '../../utils/formatters';
 
 interface SidebarProps {
   currentRoute: string;
@@ -117,7 +118,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const hasWooCommerceAccess = hasAccess('woocommerce');
   const hasOnlineCatalogAccess = hasAccess('online_catalog');
   const hasProductionAccess = hasAccess('production') || hasAccess('produce');
-  const proBadgeLabel = !isPro ? t('proGate.proBadge', 'Pro') : undefined;
   const isDesktop = isTauriEnvironment();
 
   // State to track open expandable sections in expanded mode
@@ -139,6 +139,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const closeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
+  const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -217,9 +218,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
             ]
           : []),
         { route: 'inventory/movements', label: t('navigation.stockMovements', 'گردش کالا و اسناد'), icon: ClipboardList, visible: permissions.canViewInventory },
-        { route: 'inventory/transfers', label: t('navigation.stockTransfers', 'حواله و انتقال بین انبارها'), icon: ArrowLeftRight, visible: permissions.canManageInventory, badge: proBadgeLabel },
+        { route: 'inventory/transfers', label: t('navigation.stockTransfers', 'حواله و انتقال بین انبارها'), icon: ArrowLeftRight, visible: permissions.canManageInventory },
         { route: 'inventory/warehouses', label: t('navigation.warehouses', 'انبارها'), icon: WarehouseIcon, visible: permissions.canManageInventory },
-        { route: 'inventory/locations', label: t('navigation.warehouseLocations', 'موقعیت‌های انبار'), icon: MapPin, visible: permissions.canManageInventory, badge: proBadgeLabel },
+        { route: 'inventory/locations', label: t('navigation.warehouseLocations', 'موقعیت‌های انبار'), icon: MapPin, visible: permissions.canManageInventory },
       ].filter((i) => i.visible !== false),
     },
     {
@@ -262,10 +263,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: t('navigation.purchasingGroup', 'تدارکات و خرید'),
       icon: Truck,
       visible: permissions.canViewPurchasing,
-      badge: proBadgeLabel,
       items: [
-        { route: 'purchasing/orders', label: t('navigation.purchaseOrders', 'سفارش‌های خرید'), icon: Truck, visible: permissions.canViewPurchasing, badge: proBadgeLabel },
-        { route: 'purchasing/suppliers', label: t('navigation.suppliers', 'تامین‌کنندگان'), icon: Boxes, visible: permissions.canViewPurchasing, badge: proBadgeLabel },
+        { route: 'purchasing/orders', label: t('navigation.purchaseOrders', 'سفارش‌های خرید'), icon: Truck, visible: permissions.canViewPurchasing },
+        { route: 'purchasing/suppliers', label: t('navigation.suppliers', 'تامین‌کنندگان'), icon: Boxes, visible: permissions.canViewPurchasing },
       ].filter((i) => i.visible !== false),
     },
     ...(hasAccountingAccess
@@ -293,28 +293,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: t('navigation.reportsGroup', 'گزارش‌ها و تحلیل‌ها'),
       icon: BarChart3,
       visible: permissions.canViewOrders || permissions.canViewFinancials || permissions.canViewProducts || permissions.canViewInventory,
-      badge: proBadgeLabel,
       items: [
         {
           route: 'reports/sales',
           label: t('navigation.salesProfitReport', 'فروش و سودآوری'),
           icon: TrendingUp,
           visible: permissions.canViewOrders || permissions.canViewFinancials,
-          badge: proBadgeLabel,
         },
         {
           route: 'reports/apparel',
           label: t('navigation.apparelReport', 'تحلیل اقلام و مد'),
           icon: Shirt,
           visible: permissions.canViewOrders || permissions.canViewProducts,
-          badge: proBadgeLabel,
         },
         {
           route: 'reports/inventory',
           label: t('navigation.inventoryPerformanceReport', 'عملکرد انبار و راکدی'),
           icon: PackageX,
           visible: permissions.canViewInventory,
-          badge: proBadgeLabel,
         },
       ].filter((i) => i.visible !== false),
     },
@@ -858,60 +854,67 @@ export const Sidebar: React.FC<SidebarProps> = ({
             );
           })}
 
-          {/* Locked Modules Section */}
+          {/* Unified Extensions & Add-ons Entry (Replaces 5 noisy padlocked rows) */}
           {lockedSections.length > 0 && (
-            <div className="pt-3">
-              {!isCollapsed ? (
-                <h4 className="px-3.5 text-[10px] font-mono font-semibold uppercase tracking-wider text-neutral-500 mb-1.5 truncate">
-                  {t('navigation.lockedModulesGroup', 'ماژول‌ها و افزونه‌ها')}
-                </h4>
+            <div className="pt-2 mt-1 border-t border-neutral-800/70">
+              {isCollapsed ? (
+                <button
+                  type="button"
+                  onClick={() => handleNavClick('settings/modules')}
+                  onMouseEnter={(e) =>
+                    handleMouseEnter(
+                      'explore-addons',
+                      t('navigation.exploreAddons', 'افزونه‌ها'),
+                      e,
+                      lockedSections
+                        .filter((s) => Boolean(s.route))
+                        .map((s) => ({
+                          route: s.route!,
+                          label: s.label,
+                          icon: s.icon,
+                        })),
+                      false
+                    )
+                  }
+                  onMouseLeave={handleMouseLeave}
+                  title={t('navigation.exploreAddons', 'افزونه‌ها')}
+                  className={`w-11 h-11 mx-auto rounded-xl flex items-center justify-center transition-all cursor-pointer ${
+                    isRouteActive('settings/modules')
+                      ? 'bg-white text-neutral-900 shadow-md'
+                      : 'text-neutral-400 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  <Sparkles className="w-5 h-5 text-amber-400" />
+                </button>
               ) : (
-                <div className="my-2 border-t border-neutral-800 mx-2" />
-              )}
-
-              {lockedSections.map((lockedSec) => {
-                const Icon = lockedSec.icon;
-                const isActive = lockedSec.route ? isRouteActive(lockedSec.route) : false;
-
-                if (isCollapsed) {
-                  return (
-                    <button
-                      key={lockedSec.key}
-                      onClick={() => lockedSec.route && handleNavClick(lockedSec.route)}
-                      onMouseEnter={(e) => handleMouseEnter(lockedSec.key, lockedSec.label, e, undefined, true, lockedSec.route)}
-                      onMouseLeave={handleMouseLeave}
-                      title={lockedSec.label}
-                      className="w-11 h-11 mx-auto rounded-xl flex items-center justify-center text-neutral-500 hover:text-neutral-300 hover:bg-white/5 transition-all cursor-pointer relative"
-                    >
-                      <Icon className="w-5 h-5 text-neutral-500" />
-                      <span className="absolute -top-1 -right-1 flex items-center justify-center">
-                        <Lock className="w-2.5 h-2.5 text-neutral-500" />
-                      </span>
-                    </button>
-                  );
-                }
-
-                return (
-                  <button
-                    key={lockedSec.key}
-                    onClick={() => lockedSec.route && handleNavClick(lockedSec.route)}
-                    className={`w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-xs transition-colors cursor-pointer ${
-                      isActive
-                        ? 'bg-neutral-800 text-white font-bold'
-                        : 'text-neutral-500 hover:text-neutral-300 hover:bg-white/5 font-medium'
+                <button
+                  type="button"
+                  onClick={() => handleNavClick('settings/modules')}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs transition-all cursor-pointer group ${
+                    isRouteActive('settings/modules')
+                      ? 'bg-white text-neutral-900 font-bold shadow-sm'
+                      : 'text-neutral-300 hover:text-white hover:bg-white/5 font-medium'
+                  }`}
+                >
+                  <div className="flex items-center gap-3 truncate">
+                    <Sparkles
+                      className={`w-4 h-4 shrink-0 transition-colors ${
+                        isRouteActive('settings/modules') ? 'text-neutral-900' : 'text-amber-400/90 group-hover:text-amber-300'
+                      }`}
+                    />
+                    <span className="truncate">{t('navigation.exploreAddons', 'افزونه‌ها')}</span>
+                  </div>
+                  <span
+                    className={`text-[10px] font-mono px-1.5 py-0.5 rounded-md shrink-0 ${
+                      isRouteActive('settings/modules')
+                        ? 'bg-neutral-900/10 text-neutral-900'
+                        : 'bg-white/[0.06] text-neutral-400'
                     }`}
                   >
-                    <div className="flex items-center gap-3 truncate">
-                      <Icon className="w-4 h-4 shrink-0 text-neutral-500" />
-                      <span className="truncate">{lockedSec.label}</span>
-                    </div>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-neutral-800/80 text-neutral-400 border border-neutral-700/50 font-medium shrink-0 flex items-center gap-1">
-                      <Lock className="w-2.5 h-2.5 text-neutral-400 shrink-0" />
-                      <span>{lockedSec.badge}</span>
-                    </span>
-                  </button>
-                );
-              })}
+                    {isRtl ? toPersianDigits(lockedSections.length) : lockedSections.length}
+                  </span>
+                </button>
+              )}
             </div>
           )}
 
@@ -951,6 +954,35 @@ export const Sidebar: React.FC<SidebarProps> = ({
         >
           {!isCollapsed ? (
             <>
+              {/* Quiet Free Plan Upgrade Footer Strip */}
+              {!isPro && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsUpgradeModalOpen(true);
+                    if (onMobileClose) onMobileClose();
+                  }}
+                  className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.07] transition-colors cursor-pointer text-start group"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-semibold text-neutral-200 truncate leading-tight">
+                        {t('proGate.sidebarFreeTitle', 'نسخه پایه رایگان')}
+                      </div>
+                      <div className="text-[10px] text-neutral-400 group-hover:text-amber-300 transition-colors truncate mt-0.5">
+                        {t('proGate.sidebarFreeAction', 'آشنایی با امکانات Pro')}
+                      </div>
+                    </div>
+                  </div>
+                  {isRtl ? (
+                    <ChevronLeft className="w-3.5 h-3.5 text-neutral-500 group-hover:text-neutral-200 shrink-0 transition-colors" />
+                  ) : (
+                    <ChevronRight className="w-3.5 h-3.5 text-neutral-500 group-hover:text-neutral-200 shrink-0 transition-colors" />
+                  )}
+                </button>
+              )}
+
               {/* User Profile Info Card */}
               {user && (
                 <div className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/5 hover:bg-white/[0.08] transition-colors">
@@ -1039,6 +1071,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <FeedbackModal
         isOpen={isFeedbackModalOpen}
         onClose={() => setIsFeedbackModalOpen(false)}
+      />
+
+      {/* Upgrade to Pro Modal */}
+      <UpgradeToProModal
+        isOpen={isUpgradeModalOpen}
+        onClose={() => setIsUpgradeModalOpen(false)}
       />
 
       {/* Logout Confirmation Modal */}

@@ -6,6 +6,8 @@ export const proGateFa = {
   laterBtn: 'بعداً بررسی می‌کنم',
   dataSafeNote: 'اطلاعات ثبت‌شده شما کاملاً محفوظ است و با فعال‌سازی Pro بلافاصله باز می‌شود.',
   liveInsightLabel: 'آمار زنده فروشگاه شما',
+  sidebarFreeTitle: 'نسخه پایه رایگان',
+  sidebarFreeAction: 'آشنایی با امکانات Pro',
 
   features: {
     reports_sales: {

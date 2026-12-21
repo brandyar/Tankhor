@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Crown, Lock, ArrowUpRight, ShieldCheck } from 'lucide-react';
+import { Check, Crown, Sparkles, ArrowUpRight, ShieldCheck } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { PRO_FEATURES, ProFeatureKey, useProFeature } from '../../hooks/useProFeature';
 import { Button } from '../ui/Button';
@@ -58,8 +58,8 @@ export const ProFeatureBlurGate: React.FC<ProFeatureBlurGateProps> = ({
                 <Crown className="w-5 h-5" />
               </div>
               <div className="space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-medium text-indigo-600 dark:text-indigo-400">
-                  <Lock className="w-3.5 h-3.5" />
+                <div className="flex items-center gap-1.5 text-xs font-medium text-amber-600 dark:text-amber-400">
+                  <Sparkles className="w-3.5 h-3.5" />
                   <span>{t('proGate.eyebrow')}</span>
                 </div>
                 <h2 className="text-lg sm:text-xl font-bold text-neutral-900 dark:text-white tracking-tight leading-snug">

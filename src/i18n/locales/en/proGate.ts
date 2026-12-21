@@ -6,6 +6,8 @@ export const proGateEn = {
   laterBtn: 'Maybe Later',
   dataSafeNote: 'All your recorded store data is safe and unlocks immediately upon activating Pro.',
   liveInsightLabel: 'Your Live Store Insight',
+  sidebarFreeTitle: 'Free Basic Plan',
+  sidebarFreeAction: 'Explore Pro Features',
 
   features: {
     reports_sales: {

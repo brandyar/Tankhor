@@ -44,6 +44,7 @@ export const navigationEn = {
   settingsAppearance: 'Appearance & Theme',
   settingsUpdater: 'App Updater',
   lockedModulesGroup: 'Add-ons & Modules',
+  exploreAddons: 'Add-ons',
   lockedBadge: 'Module',
   moduleBadge: 'Module',
   userManagement: 'Users & Permissions',

@@ -1,7 +1,7 @@
 import { isTauriEnvironment } from '../storage';
 import pkg from '../../package.json';
 
-export const APP_VERSION = pkg.version || '1.2.4';
+export const APP_VERSION = pkg.version || '1.2.5';
 
 export async function getCurrentAppVersion(): Promise<string> {
   if (isTauriEnvironment()) {

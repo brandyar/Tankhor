@@ -44,6 +44,7 @@ export const navigationFa = {
   settingsAppearance: 'ظاهر و تم سامانه',
   settingsUpdater: 'بروزرسانی نرم‌افزار',
   lockedModulesGroup: 'ماژول‌ها و افزونه‌ها',
+  exploreAddons: 'افزونه‌ها',
   lockedBadge: 'ماژول',
   moduleBadge: 'ماژول',
   userManagement: 'مدیریت کاربران و دسترسی‌ها',

@@ -251,9 +251,8 @@ export const ModulesManagementCard: React.FC = () => {
                       <div className="w-9 h-9 rounded-lg bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center border border-neutral-200 dark:border-neutral-700">
                         {getModuleIcon(mod.slug)}
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <h4 className="text-sm font-bold text-neutral-900 dark:text-neutral-100">{mod.name}</h4>
-                        <span className="text-[11px] font-mono text-neutral-400 block">slug: {mod.slug}</span>
                       </div>
                     </div>
 
